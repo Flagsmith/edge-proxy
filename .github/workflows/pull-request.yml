@@ -15,10 +15,10 @@ jobs:
 
         steps:
             - name: Cloning repo
-              uses: actions/checkout@v4
+              uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
             - name: Set up Rye
-              uses: eifinger/setup-rye@v2
+              uses: eifinger/setup-rye@787604a465b1696ad17eedf2f8101df9fc555c94 # v2
               with:
                 enable-cache: true
 

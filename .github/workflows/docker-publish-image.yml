@@ -11,6 +11,8 @@ permissions:
 jobs:
     build-dockerhub:
         runs-on: ubuntu-latest
+        # The registry's OIDC trust matches this environment's subject; its deployment rules limit which refs can publish.
+        environment: dockerhub
         name: Platform Publish Docker Image
         permissions:
             contents: read

@@ -11,7 +11,12 @@ permissions:
 jobs:
     build-dockerhub:
         runs-on: ubuntu-latest
+        # The registry's OIDC trust matches this environment's subject; its deployment rules limit which refs can publish.
+        environment: dockerhub
         name: Platform Publish Docker Image
+        permissions:
+            contents: read
+            id-token: write # Docker Hub OIDC login
 
         steps:
             - name: Cloning repo
@@ -33,10 +38,11 @@ jobs:
               uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
             - name: Login to DockerHub
-              uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+              uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+              env:
+                  DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
               with:
-                  username: ${{ vars.DOCKERHUB_USERNAME_WRITE }}
-                  password: ${{ secrets.DOCKERHUB_TOKEN_WRITE }}
+                  username: flagsmith
 
             - name: Build and push
               id: docker_build

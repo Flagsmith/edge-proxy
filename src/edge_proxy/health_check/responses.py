@@ -2,11 +2,12 @@ import typing
 from datetime import datetime
 from typing import Optional
 
-from fastapi.responses import ORJSONResponse
 from starlette.background import BackgroundTask
 
+from edge_proxy.responses import FastJSONResponse
 
-class HealthCheckResponse(ORJSONResponse):
+
+class HealthCheckResponse(FastJSONResponse):
     def __init__(
         self,
         status_code: int = 200,

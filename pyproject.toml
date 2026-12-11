@@ -8,7 +8,6 @@ dependencies = [
     "flagsmith>=5",
     "httpx",
     "marshmallow",
-    "orjson",
     "pydantic",
     "python-decouple",
     "python-dotenv",

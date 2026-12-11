@@ -47,8 +47,6 @@ jsonpath-rfc9535==0.2.0
     # via flagsmith-flag-engine
 marshmallow==3.21.1
     # via edge-proxy
-orjson==3.10.0
-    # via edge-proxy
 packaging==24.0
     # via marshmallow
 pydantic==2.7.1

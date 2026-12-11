@@ -8,7 +8,7 @@ from pathlib import Path
 import httpx
 import pytest
 from freezegun import freeze_time
-from orjson import orjson
+import pydantic_core
 from pytest_mock import MockerFixture
 
 from edge_proxy.environments import USER_AGENT, EnvironmentService, _get_user_agent
@@ -103,8 +103,12 @@ async def test_get_environment_works_correctly(mocker: MockerFixture):
     doc_2 = {"key2": "value2"}
 
     mock_client.get.side_effect = [
-        mocker.MagicMock(text=orjson.dumps(doc_1), raise_for_status=lambda: None),
-        mocker.MagicMock(text=orjson.dumps(doc_2), raise_for_status=lambda: None),
+        mocker.MagicMock(
+            text=pydantic_core.to_json(doc_1), raise_for_status=lambda: None
+        ),
+        mocker.MagicMock(
+            text=pydantic_core.to_json(doc_2), raise_for_status=lambda: None
+        ),
     ]
 
     environment_service = EnvironmentService(settings=settings, client=mock_client)
@@ -167,13 +171,13 @@ async def test_refresh_environment_caches_clears_endpoint_caches_if_environment_
     mocked_client = mocker.AsyncMock()
     mocked_client.get.side_effect = [
         mocker.MagicMock(
-            text=orjson.dumps(environment_1), raise_for_status=lambda: None
+            text=pydantic_core.to_json(environment_1), raise_for_status=lambda: None
         ),
         mocker.MagicMock(
-            text=orjson.dumps(environment_1), raise_for_status=lambda: None
+            text=pydantic_core.to_json(environment_1), raise_for_status=lambda: None
         ),
         mocker.MagicMock(
-            text=orjson.dumps(modified_document), raise_for_status=lambda: None
+            text=pydantic_core.to_json(modified_document), raise_for_status=lambda: None
         ),
     ]
 
@@ -211,7 +215,7 @@ async def test_refresh_environment_caches_sets_last_modified_if_environment_was_
         if headers := kwargs.get("headers"):
             if_modified_since = headers.get("If-Modified-Since")
         return mocker.MagicMock(
-            text=orjson.dumps(environment_1),
+            text=pydantic_core.to_json(environment_1),
         )
 
     mocked_client = mocker.AsyncMock()
@@ -243,10 +247,10 @@ async def test_refresh_environment_caches__deleted_identity_override__cached_exp
     mocked_client = mocker.AsyncMock()
     mocked_client.get.side_effect = [
         mocker.MagicMock(
-            text=orjson.dumps(environment_1), raise_for_status=lambda: None
+            text=pydantic_core.to_json(environment_1), raise_for_status=lambda: None
         ),
         mocker.MagicMock(
-            text=orjson.dumps(modified_document), raise_for_status=lambda: None
+            text=pydantic_core.to_json(modified_document), raise_for_status=lambda: None
         ),
     ]
 
@@ -341,7 +345,7 @@ async def test_get_identity_flags_response_skips_cache_for_different_identity(
 
     mocked_client = mocker.AsyncMock()
     mocked_client.get.return_value = mocker.MagicMock(
-        text=orjson.dumps(environment_1), raise_for_status=lambda: None
+        text=pydantic_core.to_json(environment_1), raise_for_status=lambda: None
     )
 
     environment_service = EnvironmentService(settings=_settings, client=mocked_client)
@@ -375,7 +379,7 @@ async def test_get_flags_response_data_skips_filter_for_server_key(
 
     mocked_client = mocker.AsyncMock()
     mocked_client.get.return_value = mocker.MagicMock(
-        text=orjson.dumps(environment_1), raise_for_status=lambda: None
+        text=pydantic_core.to_json(environment_1), raise_for_status=lambda: None
     )
 
     environment_service = EnvironmentService(settings=_settings, client=mocked_client)
@@ -406,7 +410,7 @@ async def test_get_flags_response_data_filters_server_side_features_for_client_k
 
     mocked_client = mocker.AsyncMock()
     mocked_client.get.return_value = mocker.MagicMock(
-        text=orjson.dumps(environment_1), raise_for_status=lambda: None
+        text=pydantic_core.to_json(environment_1), raise_for_status=lambda: None
     )
 
     environment_service = EnvironmentService(settings=_settings, client=mocked_client)
@@ -435,7 +439,7 @@ async def test_get_identity_flags_response_skips_filter_for_server_key(
 
     mocked_client = mocker.AsyncMock()
     mocked_client.get.return_value = mocker.MagicMock(
-        text=orjson.dumps(environment_1), raise_for_status=lambda: None
+        text=pydantic_core.to_json(environment_1), raise_for_status=lambda: None
     )
 
     environment_service = EnvironmentService(settings=_settings, client=mocked_client)

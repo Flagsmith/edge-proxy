@@ -63,8 +63,6 @@ marshmallow==3.21.1
     # via edge-proxy
 nodeenv==1.8.0
     # via pre-commit
-orjson==3.10.0
-    # via edge-proxy
 packaging==24.0
     # via marshmallow
     # via pytest

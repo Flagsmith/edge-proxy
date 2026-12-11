@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.24.1](https://github.com/Flagsmith/edge-proxy/compare/v2.24.0...v2.24.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* Replace orjson with pydantic-core ([#215](https://github.com/Flagsmith/edge-proxy/issues/215)) ([02a7505](https://github.com/Flagsmith/edge-proxy/commit/02a7505c8ea42160e9274be0c2893d812801a181))
+
+
+### CI
+
+* Add explicit GITHUB_TOKEN permissions to workflows ([#213](https://github.com/Flagsmith/edge-proxy/issues/213)) ([5207eb1](https://github.com/Flagsmith/edge-proxy/commit/5207eb1a4a3bec4f3368cb03bff3eb8faef9f1d4))
+* Log in to Docker Hub with OIDC instead of a stored token ([#214](https://github.com/Flagsmith/edge-proxy/issues/214)) ([622cdd8](https://github.com/Flagsmith/edge-proxy/commit/622cdd8b8df583cd17c7ba2bfd8cdf7dfcd60701))
+* Pin GitHub Actions to commit SHAs ([#212](https://github.com/Flagsmith/edge-proxy/issues/212)) ([961d349](https://github.com/Flagsmith/edge-proxy/commit/961d349e6ff98ca3a2f28364f711243a4a18d11c))
+
+
+### Other
+
+* Add Renovate with the shared preset ([#210](https://github.com/Flagsmith/edge-proxy/issues/210)) ([2c4b111](https://github.com/Flagsmith/edge-proxy/commit/2c4b111612f266bc7a5da3e2790011f84f4d86db))
+* remove release-please workflow ([#206](https://github.com/Flagsmith/edge-proxy/issues/206)) ([e20c507](https://github.com/Flagsmith/edge-proxy/commit/e20c507448b34179c27f4c63e6a9df13e70ff6c3))
+
 ## [2.24.0](https://github.com/Flagsmith/edge-proxy/compare/v2.23.0...v2.24.0) (2026-11-04)
 
 

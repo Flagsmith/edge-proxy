@@ -10,6 +10,7 @@ import pytest
 from freezegun import freeze_time
 import pydantic_core
 from pytest_mock import MockerFixture
+from structlog.testing import capture_logs
 
 from edge_proxy.environments import USER_AGENT, EnvironmentService, _get_user_agent
 from edge_proxy.exceptions import (
@@ -527,3 +528,46 @@ async def test_refresh_environment_caches__non_finite_number__rejects_document(
     # Then
     assert environment_service.cache.get_environment(environment_1_api_key) is None
     assert environment_service.last_updated_at is None
+
+
+async def test_refresh_environment_caches__invalid_json__logs_error_and_skips_document(
+    mocker: MockerFixture,
+) -> None:
+    # Given
+    mock_client = mocker.AsyncMock()
+    mock_client.get.side_effect = [
+        unittest.mock.Mock(text='{"key1": '),
+        unittest.mock.Mock(text='{"key2": "value2"}'),
+    ]
+    environment_service = EnvironmentService(client=mock_client, settings=settings)
+
+    # When
+    with capture_logs() as logs:
+        await environment_service.refresh_environment_caches()
+
+    # Then
+    assert environment_service.cache.get_environment(environment_1_api_key) is None
+    assert environment_service.last_updated_at is None
+    assert [
+        log["client_side_key"]
+        for log in logs
+        if log["event"] == "error_fetching_document"
+    ] == [environment_1_api_key]
+
+
+async def test_refresh_environment_caches__value_error_after_fetch__propagates(
+    mocker: MockerFixture,
+) -> None:
+    # Given
+    mock_client = mocker.AsyncMock()
+    mock_client.get.return_value = unittest.mock.Mock(text='{"key1": "value1"}')
+    environment_service = EnvironmentService(client=mock_client, settings=settings)
+    mocker.patch.object(
+        environment_service.cache,
+        "put_environment",
+        side_effect=ValueError("unrelated"),
+    )
+
+    # When / Then
+    with pytest.raises(ValueError, match="unrelated"):
+        await environment_service.refresh_environment_caches()

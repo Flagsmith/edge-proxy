@@ -13,10 +13,14 @@ from flagsmith.mappers import (
     map_environment_document_to_context,
     map_context_and_identity_data_to_context,
 )
-from orjson import orjson
+import pydantic_core
 
 from edge_proxy.cache import BaseEnvironmentsCache, LocalMemEnvironmentsCache
-from edge_proxy.exceptions import FeatureNotFoundError, FlagsmithUnknownKeyError
+from edge_proxy.exceptions import (
+    FeatureNotFoundError,
+    FlagsmithUnknownKeyError,
+    InvalidEnvironmentDocumentError,
+)
 from edge_proxy.feature_utils import (
     build_feature_types_lookup,
     filter_disabled_flags,
@@ -94,7 +98,7 @@ class EnvironmentService:
                     environment_document=environment_document,
                 ):
                     await self._clear_endpoint_caches()
-            except (httpx.HTTPError, orjson.JSONDecodeError):
+            except (httpx.HTTPError, InvalidEnvironmentDocumentError):
                 logger.exception(
                     "error_fetching_document", client_side_key=key_pair.client_side_key
                 )
@@ -241,7 +245,10 @@ class EnvironmentService:
             )
             return environment_document
         response.raise_for_status()
-        return orjson.loads(response.text)
+        try:
+            return pydantic_core.from_json(response.text, allow_inf_nan=False)
+        except ValueError as exc:
+            raise InvalidEnvironmentDocumentError(str(exc)) from exc
 
     async def _clear_endpoint_caches(self):
         for func in (self.get_identity_response_data, self.get_flags_response_data):

@@ -63,8 +63,6 @@ marshmallow==3.21.1
     # via edge-proxy
 nodeenv==1.8.0
     # via pre-commit
-orjson==3.10.0
-    # via edge-proxy
 packaging==24.0
     # via marshmallow
     # via pytest
@@ -78,6 +76,7 @@ pydantic==2.7.1
     # via fastapi
     # via pydantic-settings
 pydantic-core==2.18.2
+    # via edge-proxy
     # via pydantic
 pydantic-settings==2.2.1
     # via edge-proxy

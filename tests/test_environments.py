@@ -8,8 +8,9 @@ from pathlib import Path
 import httpx
 import pytest
 from freezegun import freeze_time
-from orjson import orjson
+import pydantic_core
 from pytest_mock import MockerFixture
+from structlog.testing import capture_logs
 
 from edge_proxy.environments import USER_AGENT, EnvironmentService, _get_user_agent
 from edge_proxy.exceptions import (
@@ -103,8 +104,12 @@ async def test_get_environment_works_correctly(mocker: MockerFixture):
     doc_2 = {"key2": "value2"}
 
     mock_client.get.side_effect = [
-        mocker.MagicMock(text=orjson.dumps(doc_1), raise_for_status=lambda: None),
-        mocker.MagicMock(text=orjson.dumps(doc_2), raise_for_status=lambda: None),
+        mocker.MagicMock(
+            text=pydantic_core.to_json(doc_1), raise_for_status=lambda: None
+        ),
+        mocker.MagicMock(
+            text=pydantic_core.to_json(doc_2), raise_for_status=lambda: None
+        ),
     ]
 
     environment_service = EnvironmentService(settings=settings, client=mock_client)
@@ -167,13 +172,13 @@ async def test_refresh_environment_caches_clears_endpoint_caches_if_environment_
     mocked_client = mocker.AsyncMock()
     mocked_client.get.side_effect = [
         mocker.MagicMock(
-            text=orjson.dumps(environment_1), raise_for_status=lambda: None
+            text=pydantic_core.to_json(environment_1), raise_for_status=lambda: None
         ),
         mocker.MagicMock(
-            text=orjson.dumps(environment_1), raise_for_status=lambda: None
+            text=pydantic_core.to_json(environment_1), raise_for_status=lambda: None
         ),
         mocker.MagicMock(
-            text=orjson.dumps(modified_document), raise_for_status=lambda: None
+            text=pydantic_core.to_json(modified_document), raise_for_status=lambda: None
         ),
     ]
 
@@ -211,7 +216,7 @@ async def test_refresh_environment_caches_sets_last_modified_if_environment_was_
         if headers := kwargs.get("headers"):
             if_modified_since = headers.get("If-Modified-Since")
         return mocker.MagicMock(
-            text=orjson.dumps(environment_1),
+            text=pydantic_core.to_json(environment_1),
         )
 
     mocked_client = mocker.AsyncMock()
@@ -243,10 +248,10 @@ async def test_refresh_environment_caches__deleted_identity_override__cached_exp
     mocked_client = mocker.AsyncMock()
     mocked_client.get.side_effect = [
         mocker.MagicMock(
-            text=orjson.dumps(environment_1), raise_for_status=lambda: None
+            text=pydantic_core.to_json(environment_1), raise_for_status=lambda: None
         ),
         mocker.MagicMock(
-            text=orjson.dumps(modified_document), raise_for_status=lambda: None
+            text=pydantic_core.to_json(modified_document), raise_for_status=lambda: None
         ),
     ]
 
@@ -341,7 +346,7 @@ async def test_get_identity_flags_response_skips_cache_for_different_identity(
 
     mocked_client = mocker.AsyncMock()
     mocked_client.get.return_value = mocker.MagicMock(
-        text=orjson.dumps(environment_1), raise_for_status=lambda: None
+        text=pydantic_core.to_json(environment_1), raise_for_status=lambda: None
     )
 
     environment_service = EnvironmentService(settings=_settings, client=mocked_client)
@@ -375,7 +380,7 @@ async def test_get_flags_response_data_skips_filter_for_server_key(
 
     mocked_client = mocker.AsyncMock()
     mocked_client.get.return_value = mocker.MagicMock(
-        text=orjson.dumps(environment_1), raise_for_status=lambda: None
+        text=pydantic_core.to_json(environment_1), raise_for_status=lambda: None
     )
 
     environment_service = EnvironmentService(settings=_settings, client=mocked_client)
@@ -406,7 +411,7 @@ async def test_get_flags_response_data_filters_server_side_features_for_client_k
 
     mocked_client = mocker.AsyncMock()
     mocked_client.get.return_value = mocker.MagicMock(
-        text=orjson.dumps(environment_1), raise_for_status=lambda: None
+        text=pydantic_core.to_json(environment_1), raise_for_status=lambda: None
     )
 
     environment_service = EnvironmentService(settings=_settings, client=mocked_client)
@@ -435,7 +440,7 @@ async def test_get_identity_flags_response_skips_filter_for_server_key(
 
     mocked_client = mocker.AsyncMock()
     mocked_client.get.return_value = mocker.MagicMock(
-        text=orjson.dumps(environment_1), raise_for_status=lambda: None
+        text=pydantic_core.to_json(environment_1), raise_for_status=lambda: None
     )
 
     environment_service = EnvironmentService(settings=_settings, client=mocked_client)
@@ -502,3 +507,70 @@ async def test_refresh_environment_caches__sends_user_agent_header() -> None:
     # Then
     assert len(requests) == len(settings.environment_key_pairs)
     assert all(request.headers["User-Agent"] == USER_AGENT for request in requests)
+
+
+@pytest.mark.parametrize("non_finite", ["NaN", "Infinity", "-Infinity"])
+async def test_refresh_environment_caches__non_finite_number__rejects_document(
+    mocker: MockerFixture,
+    non_finite: str,
+) -> None:
+    # Given
+    mock_client = mocker.AsyncMock()
+    mock_client.get.side_effect = [
+        unittest.mock.Mock(text=f'{{"key1": {non_finite}}}'),
+        unittest.mock.Mock(text='{"key2": "value2"}'),
+    ]
+    environment_service = EnvironmentService(client=mock_client, settings=settings)
+
+    # When
+    await environment_service.refresh_environment_caches()
+
+    # Then
+    assert environment_service.cache.get_environment(environment_1_api_key) is None
+    assert environment_service.last_updated_at is None
+
+
+async def test_refresh_environment_caches__invalid_json__logs_error_and_skips_document(
+    mocker: MockerFixture,
+) -> None:
+    # Given
+    mock_client = mocker.AsyncMock()
+    mock_client.get.side_effect = [
+        unittest.mock.Mock(text='{"key1": '),
+        unittest.mock.Mock(text='{"key2": "value2"}'),
+    ]
+    environment_service = EnvironmentService(client=mock_client, settings=settings)
+
+    # When
+    with capture_logs() as logs:
+        await environment_service.refresh_environment_caches()
+
+    # Then
+    assert environment_service.cache.get_environment(environment_1_api_key) is None
+    assert environment_service.last_updated_at is None
+    assert logs == [
+        {
+            "client_side_key": environment_1_api_key,
+            "event": "error_fetching_document",
+            "exc_info": True,
+            "log_level": "error",
+        },
+    ]
+
+
+async def test_refresh_environment_caches__value_error_after_fetch__propagates(
+    mocker: MockerFixture,
+) -> None:
+    # Given
+    mock_client = mocker.AsyncMock()
+    mock_client.get.return_value = unittest.mock.Mock(text='{"key1": "value1"}')
+    environment_service = EnvironmentService(client=mock_client, settings=settings)
+    mocker.patch.object(
+        environment_service.cache,
+        "put_environment",
+        side_effect=ValueError("unrelated"),
+    )
+
+    # When / Then
+    with pytest.raises(ValueError, match="unrelated"):
+        await environment_service.refresh_environment_caches()

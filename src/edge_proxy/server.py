@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import ORJSONResponse, Response
+from fastapi.responses import Response
 
 from edge_proxy.health_check.responses import HealthCheckResponse
 
@@ -15,6 +15,7 @@ from edge_proxy.environments import EnvironmentService
 from edge_proxy.exceptions import FeatureNotFoundError, FlagsmithUnknownKeyError
 from edge_proxy.logging import setup_logging
 from edge_proxy.models import IdentityWithTraits
+from edge_proxy.responses import FastJSONResponse
 from edge_proxy.settings import get_settings
 
 settings = get_settings()
@@ -48,7 +49,7 @@ app = FastAPI(lifespan=lifespan)
 
 @app.exception_handler(FlagsmithUnknownKeyError)
 async def unknown_key_error(request, exc):
-    return ORJSONResponse(
+    return FastJSONResponse(
         status_code=401,
         content={
             "status": "unauthorized",
@@ -57,9 +58,9 @@ async def unknown_key_error(request, exc):
     )
 
 
-@app.get("/health", response_class=ORJSONResponse, deprecated=True)
-@app.get("/proxy/health", response_class=ORJSONResponse)
-@app.get("/proxy/health/readiness", response_class=ORJSONResponse)
+@app.get("/health", response_class=FastJSONResponse, deprecated=True)
+@app.get("/proxy/health", response_class=FastJSONResponse)
+@app.get("/proxy/health/readiness", response_class=FastJSONResponse)
 async def health_check():
     last_updated_at = environment_service.last_updated_at
     if not last_updated_at:
@@ -92,12 +93,12 @@ async def liveness_check():
     return Response(status_code=200)
 
 
-@app.get("/api/v1/flags/", response_class=ORJSONResponse)
+@app.get("/api/v1/flags/", response_class=FastJSONResponse)
 async def flags(feature: str = None, x_environment_key: str = Header(None)):
     try:
         data = environment_service.get_flags_response_data(x_environment_key, feature)
     except FeatureNotFoundError:
-        return ORJSONResponse(
+        return FastJSONResponse(
             status_code=404,
             content={
                 "status": "not_found",
@@ -105,38 +106,38 @@ async def flags(feature: str = None, x_environment_key: str = Header(None)):
             },
         )
 
-    return ORJSONResponse(data)
+    return FastJSONResponse(data)
 
 
-@app.post("/api/v1/identities/", response_class=ORJSONResponse)
+@app.post("/api/v1/identities/", response_class=FastJSONResponse)
 async def identity(
     input_data: IdentityWithTraits,
     x_environment_key: str = Header(None),
 ):
     data = environment_service.get_identity_response_data(input_data, x_environment_key)
-    return ORJSONResponse(data)
+    return FastJSONResponse(data)
 
 
-@app.get("/api/v1/identities/", response_class=ORJSONResponse)
+@app.get("/api/v1/identities/", response_class=FastJSONResponse)
 async def get_identities(
     identifier: str,
     x_environment_key: str = Header(None),
-) -> ORJSONResponse:
+) -> FastJSONResponse:
     data = environment_service.get_identity_response_data(
         IdentityWithTraits(identifier=identifier), x_environment_key
     )
-    return ORJSONResponse(data)
+    return FastJSONResponse(data)
 
 
-@app.get("/api/v1/environment-document", response_class=ORJSONResponse)
+@app.get("/api/v1/environment-document", response_class=FastJSONResponse)
 async def environment_document(
     x_environment_key: str = Header(None),
-) -> ORJSONResponse:
+) -> FastJSONResponse:
     if environment_doc := environment_service.get_environment(
         environment_key=x_environment_key,
     ):
-        return ORJSONResponse(environment_doc)
-    return ORJSONResponse(status_code=401, content=None)
+        return FastJSONResponse(environment_doc)
+    return FastJSONResponse(status_code=401, content=None)
 
 
 app.add_middleware(

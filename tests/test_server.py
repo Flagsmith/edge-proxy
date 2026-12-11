@@ -1,7 +1,7 @@
 import copy
 import typing
 
-import orjson
+import pydantic_core
 import pytest
 from fastapi.testclient import TestClient
 from pytest_mock import MockerFixture
@@ -103,7 +103,7 @@ def test_post_identity_with_traits(
     response = client.post(
         "/api/v1/identities/",
         headers={"X-Environment-Key": environment_key},
-        content=orjson.dumps(data),
+        content=pydantic_core.to_json(data),
     )
     assert response.json() == {
         "identifier": "do_it_all_in_one_go_identity",
@@ -132,7 +132,7 @@ def test_post_identity__environment_with_overrides__expected_response(
     response = client.post(
         "/api/v1/identities/",
         headers={"X-Environment-Key": environment_key},
-        content=orjson.dumps(data),
+        content=pydantic_core.to_json(data),
     )
 
     # Then
@@ -159,7 +159,7 @@ def test_post_identity__invalid_trait_data__expected_response(
     response = client.post(
         "/api/v1/identities/",
         headers={"X-Environment-Key": environment_key},
-        content=orjson.dumps(data),
+        content=pydantic_core.to_json(data),
     )
 
     # Then
@@ -368,7 +368,7 @@ def test_post_identity__client_key__hide_disabled_flags_enabled__only_returns_en
     response = client.post(
         "/api/v1/identities/",
         headers={"X-Environment-Key": environment_key},
-        content=orjson.dumps(data),
+        content=pydantic_core.to_json(data),
     )
 
     # Then
@@ -396,7 +396,7 @@ def test_post_identity__client_key__hide_disabled_flags_disabled__returns_all_fl
     response = client.post(
         "/api/v1/identities/",
         headers={"X-Environment-Key": environment_key},
-        content=orjson.dumps(data),
+        content=pydantic_core.to_json(data),
     )
 
     # Then
@@ -651,7 +651,7 @@ def test_post_identity__segment_depending_on_flag__serves_flag_by_identity_flag(
     response = client.post(
         "/api/v1/identities/",
         headers={"X-Environment-Key": environment_key},
-        content=orjson.dumps({"identifier": identifier}),
+        content=pydantic_core.to_json({"identifier": identifier}),
     )
 
     # Then

@@ -548,11 +548,14 @@ async def test_refresh_environment_caches__invalid_json__logs_error_and_skips_do
     # Then
     assert environment_service.cache.get_environment(environment_1_api_key) is None
     assert environment_service.last_updated_at is None
-    assert [
-        log["client_side_key"]
-        for log in logs
-        if log["event"] == "error_fetching_document"
-    ] == [environment_1_api_key]
+    assert logs == [
+        {
+            "client_side_key": environment_1_api_key,
+            "event": "error_fetching_document",
+            "exc_info": True,
+            "log_level": "error",
+        },
+    ]
 
 
 async def test_refresh_environment_caches__value_error_after_fetch__propagates(

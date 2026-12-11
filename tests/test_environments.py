@@ -506,3 +506,24 @@ async def test_refresh_environment_caches__sends_user_agent_header() -> None:
     # Then
     assert len(requests) == len(settings.environment_key_pairs)
     assert all(request.headers["User-Agent"] == USER_AGENT for request in requests)
+
+
+@pytest.mark.parametrize("non_finite", ["NaN", "Infinity", "-Infinity"])
+async def test_refresh_environment_caches__non_finite_number__rejects_document(
+    mocker: MockerFixture,
+    non_finite: str,
+) -> None:
+    # Given
+    mock_client = mocker.AsyncMock()
+    mock_client.get.side_effect = [
+        unittest.mock.Mock(text=f'{{"key1": {non_finite}}}'),
+        unittest.mock.Mock(text='{"key2": "value2"}'),
+    ]
+    environment_service = EnvironmentService(client=mock_client, settings=settings)
+
+    # When
+    await environment_service.refresh_environment_caches()
+
+    # Then
+    assert environment_service.cache.get_environment(environment_1_api_key) is None
+    assert environment_service.last_updated_at is None

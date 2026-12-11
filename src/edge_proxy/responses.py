@@ -10,4 +10,4 @@ class FastJSONResponse(JSONResponse):
     """
 
     def render(self, content: typing.Any) -> bytes:
-        return pydantic_core.to_json(content)
+        return pydantic_core.to_json(content, inf_nan_mode="null")

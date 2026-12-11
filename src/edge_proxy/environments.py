@@ -241,7 +241,7 @@ class EnvironmentService:
             )
             return environment_document
         response.raise_for_status()
-        return pydantic_core.from_json(response.text)
+        return pydantic_core.from_json(response.text, allow_inf_nan=False)
 
     async def _clear_endpoint_caches(self):
         for func in (self.get_identity_response_data, self.get_flags_response_data):

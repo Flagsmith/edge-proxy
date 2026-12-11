@@ -1,6 +1,6 @@
 [project]
 name = "edge-proxy"
-version = "2.24.0"
+version = "2.24.1"
 license = { file = "LICENSE" }
 dependencies = [
     "fastapi",

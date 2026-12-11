@@ -54,6 +54,7 @@ pydantic==2.7.1
     # via fastapi
     # via pydantic-settings
 pydantic-core==2.18.2
+    # via edge-proxy
     # via pydantic
 pydantic-settings==2.2.1
     # via edge-proxy

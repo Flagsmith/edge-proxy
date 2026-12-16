@@ -10,6 +10,7 @@ from edge_proxy.main import serve
 from edge_proxy.settings import EnvironmentKeyPair
 from tests.fixtures.response_data import (
     environment_1,
+    environment_with_experiment,
     environment_with_hide_disabled_flags,
     environment_with_multivariate_feature,
 )
@@ -433,6 +434,126 @@ def test_get_flags__multivariate_feature__returns_correct_type(
 
     standard_flag = next(f for f in flags if f["feature"]["name"] == "feature_1")
     assert standard_flag["feature"]["type"] == "STANDARD"
+
+
+@pytest.mark.parametrize(
+    "traits, expected_flag",
+    [
+        pytest.param(
+            [{"trait_key": "plan", "trait_value": "beta"}],
+            {
+                "feature_state_value": "variant_value",
+                "reason": "SPLIT; weight=100",
+                "variant": "variant-a",
+                "metadata": {
+                    "experiment": {
+                        "id": 1,
+                        "name": "checkout_experiment",
+                        "in_experiment": True,
+                    }
+                },
+            },
+            id="in-rollout-segment",
+        ),
+        pytest.param(
+            [],
+            {
+                "feature_state_value": "control_value",
+                "reason": "DEFAULT",
+                "variant": "control",
+                "metadata": {
+                    "experiment": {
+                        "id": 1,
+                        "name": "checkout_experiment",
+                        "in_experiment": False,
+                    }
+                },
+            },
+            id="outside-rollout-segment",
+        ),
+    ],
+)
+def test_post_identity__feature_in_experiment__returns_variant_and_experiment(
+    mocked_environment_cache: typing.Any,
+    client: TestClient,
+    traits: list[dict[str, typing.Any]],
+    expected_flag: dict[str, typing.Any],
+) -> None:
+    # Given
+    mocked_environment_cache.get_environment.return_value = environment_with_experiment
+    data = {"identifier": "user-1", "traits": traits}
+
+    # When
+    response = client.post(
+        "/api/v1/identities/",
+        headers={"X-Environment-Key": "test_environment_key"},
+        content=pydantic_core.to_json(data),
+    )
+
+    # Then
+    assert response.json()["flags"] == [
+        {
+            "feature": {"id": 5, "name": "checkout_cta", "type": "MULTIVARIATE"},
+            "enabled": True,
+            **expected_flag,
+        }
+    ]
+
+
+def test_get_identities__feature_in_experiment__returns_variant_and_experiment(
+    mocked_environment_cache: typing.Any,
+    client: TestClient,
+) -> None:
+    # Given
+    mocked_environment_cache.get_environment.return_value = environment_with_experiment
+
+    # When
+    response = client.get(
+        "/api/v1/identities/",
+        headers={"X-Environment-Key": "test_environment_key"},
+        params={"identifier": "user-1"},
+    )
+
+    # Then
+    assert response.json()["flags"] == [
+        {
+            "feature": {"id": 5, "name": "checkout_cta", "type": "MULTIVARIATE"},
+            "enabled": True,
+            "feature_state_value": "control_value",
+            "reason": "DEFAULT",
+            "variant": "control",
+            "metadata": {
+                "experiment": {
+                    "id": 1,
+                    "name": "checkout_experiment",
+                    "in_experiment": False,
+                }
+            },
+        }
+    ]
+
+
+def test_get_flags__feature_in_experiment__returns_no_variant_or_experiment(
+    mocked_environment_cache: typing.Any,
+    client: TestClient,
+) -> None:
+    # Given
+    mocked_environment_cache.get_environment.return_value = environment_with_experiment
+
+    # When
+    response = client.get(
+        "/api/v1/flags/", headers={"X-Environment-Key": "test_environment_key"}
+    )
+
+    # Then
+    assert response.json() == [
+        {
+            "feature": {"id": 5, "name": "checkout_cta", "type": "MULTIVARIATE"},
+            "enabled": True,
+            "feature_state_value": "control_value",
+            "reason": "STATIC",
+        }
+    ]
 
 
 def test_get_flags__segment_needing_identity__returns_environment_default(

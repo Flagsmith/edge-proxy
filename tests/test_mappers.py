@@ -3,6 +3,7 @@ from typing import Any
 import pytest
 
 from edge_proxy.mappers import (
+    map_flag_result_to_identity_response_data,
     map_flag_result_to_response_data,
     map_flag_results_to_response_data,
     map_traits_to_response_data,
@@ -169,6 +170,81 @@ def test_map_flag_results_to_response_data__with_feature_types__return_expected(
             "reason": "SPLIT; weight=50",
         },
     ]
+
+
+@pytest.mark.parametrize(
+    "feature_type, flag_result_update, expected_variant",
+    [
+        pytest.param(
+            "STANDARD",
+            {"reason": "DEFAULT", "variant": None},
+            None,
+            id="standard-feature",
+        ),
+        pytest.param(
+            "MULTIVARIATE",
+            {"reason": "SPLIT; weight=50", "variant": "variant-a"},
+            "variant-a",
+            id="split-into-keyed-variant",
+        ),
+        pytest.param(
+            "MULTIVARIATE",
+            {"reason": "SPLIT; weight=50", "variant": None},
+            None,
+            id="split-into-unkeyed-variant",
+        ),
+        pytest.param(
+            "MULTIVARIATE",
+            {"reason": "TARGETING_MATCH; segment=segment_1", "variant": None},
+            "control",
+            id="override-without-variants",
+        ),
+    ],
+)
+def test_map_flag_result_to_identity_response_data__feature_type__expected_variant(
+    multivariate_flag_result: dict[str, Any],
+    feature_type: str,
+    flag_result_update: dict[str, Any],
+    expected_variant: str | None,
+) -> None:
+    # Given
+    flag_result = {**multivariate_flag_result, **flag_result_update}
+
+    # When
+    result = map_flag_result_to_identity_response_data(flag_result, {4: feature_type})
+
+    # Then
+    assert result["variant"] == expected_variant
+    assert "metadata" not in result
+
+
+def test_map_flag_result_to_identity_response_data__experiment__returns_metadata(
+    multivariate_flag_result: dict[str, Any],
+) -> None:
+    # Given
+    experiment = {"id": 1, "name": "checkout_experiment", "in_experiment": True}
+    flag_result = {
+        **multivariate_flag_result,
+        "variant": "variant-a",
+        "metadata": {"id": 4, "experiment": experiment},
+    }
+
+    # When
+    result = map_flag_result_to_identity_response_data(flag_result, {4: "MULTIVARIATE"})
+
+    # Then
+    assert result == {
+        "enabled": False,
+        "feature": {
+            "id": 4,
+            "name": "multivariate_feature",
+            "type": "MULTIVARIATE",
+        },
+        "feature_state_value": None,
+        "reason": "SPLIT; weight=50",
+        "variant": "variant-a",
+        "metadata": {"experiment": experiment},
+    }
 
 
 def test_map_traits_to_response_data__return_expected(

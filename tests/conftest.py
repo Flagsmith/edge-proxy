@@ -38,10 +38,11 @@ def environment_1_feature_states_response_list_response_with_segment_override(
     environment_1_feature_states_response_list[1]["feature_state_value"] = (
         "segment_override"
     )
-    environment_1_feature_states_response_list[0]["reason"] = "DEFAULT"
     environment_1_feature_states_response_list[1]["reason"] = (
         "TARGETING_MATCH; segment=segment_1"
     )
+    for flag in environment_1_feature_states_response_list:
+        flag["variant"] = None
     return environment_1_feature_states_response_list
 
 
@@ -57,6 +58,8 @@ def environment_1_feature_states_response_list_response_with_identity_override(
         "TARGETING_MATCH; segment=identity_overrides"
     )
     environment_1_feature_states_response_list[1]["reason"] = "DEFAULT"
+    for flag in environment_1_feature_states_response_list:
+        flag["variant"] = None
     return environment_1_feature_states_response_list
 
 

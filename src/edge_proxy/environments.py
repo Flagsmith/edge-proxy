@@ -11,6 +11,7 @@ from flag_engine.context.types import SegmentRule
 from flag_engine.engine import get_evaluation_result
 from flagsmith.mappers import (
     map_environment_document_to_context,
+    map_environment_document_to_identity_overrides_segments,
     map_context_and_identity_data_to_context,
 )
 import pydantic_core
@@ -29,6 +30,7 @@ from edge_proxy.feature_utils import (
 from edge_proxy.mappers import (
     convert_traits_to_dict,
     map_flag_result_to_response_data,
+    map_flag_results_to_identity_response_data,
     map_flag_results_to_response_data,
     map_traits_to_response_data,
 )
@@ -177,6 +179,18 @@ class EnvironmentService:
             identifier=input_data.identifier,
             traits=convert_traits_to_dict(input_data.traits),
         )
+        identity_overrides_segments = (
+            map_environment_document_to_identity_overrides_segments(
+                environment_document
+            )
+        )
+        if identity_overrides_segment := identity_overrides_segments.get(
+            input_data.identifier
+        ):
+            context["segments"] = {
+                **(context.get("segments") or {}),
+                identity_overrides_segment["key"]: identity_overrides_segment,
+            }
         evaluation_result = get_evaluation_result(context)
 
         feature_types = self.cache.get_feature_types(environment_key)
@@ -191,7 +205,7 @@ class EnvironmentService:
         return {
             "identifier": input_data.identifier,
             "traits": map_traits_to_response_data(input_data.traits),
-            "flags": map_flag_results_to_response_data(flags, feature_types),
+            "flags": map_flag_results_to_identity_response_data(flags, feature_types),
         }
 
     def get_environment(

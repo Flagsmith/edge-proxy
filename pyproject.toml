@@ -5,7 +5,7 @@ license = { file = "LICENSE" }
 dependencies = [
     "fastapi",
     "flagsmith-flag-engine>=11.1.1,<12",
-    "flagsmith>=5",
+    "flagsmith>=6.5.0",
     "httpx",
     "marshmallow",
     "pydantic",

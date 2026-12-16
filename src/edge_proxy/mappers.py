@@ -6,6 +6,8 @@ from flag_engine.result.types import FlagResult
 if TYPE_CHECKING:
     from edge_proxy.models import TraitModel
 
+CONTROL_VARIANT_KEY = "control"
+
 
 def map_flag_result_to_response_data(
     flag_result: FlagResult[Any],
@@ -33,6 +35,39 @@ def map_flag_results_to_response_data(
         map_flag_result_to_response_data(flag_result, feature_types)
         for flag_result in flag_results
     ]
+
+
+def map_flag_result_to_identity_response_data(
+    flag_result: FlagResult[Any],
+    feature_types: dict[int, str] | None = None,
+) -> dict[str, Any]:
+    response_data = map_flag_result_to_response_data(flag_result, feature_types)
+    response_data["variant"] = _get_variant(
+        flag_result, response_data["feature"]["type"]
+    )
+    if experiment := flag_result.get("metadata", {}).get("experiment"):
+        response_data["metadata"] = {"experiment": experiment}
+    return response_data
+
+
+def map_flag_results_to_identity_response_data(
+    flag_results: list[FlagResult[Any]],
+    feature_types: dict[int, str] | None = None,
+) -> list[dict[str, Any]]:
+    return [
+        map_flag_result_to_identity_response_data(flag_result, feature_types)
+        for flag_result in flag_results
+    ]
+
+
+def _get_variant(flag_result: FlagResult[Any], feature_type: str) -> str | None:
+    if feature_type != "MULTIVARIATE":
+        return None
+    variant = flag_result.get("variant")
+    if variant is None and not flag_result["reason"].startswith("SPLIT; "):
+        # An override without variants serves the control value.
+        return CONTROL_VARIANT_KEY
+    return variant
 
 
 def convert_traits_to_dict(traits: list["TraitModel"]) -> dict[str, ContextValue]:

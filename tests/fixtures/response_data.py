@@ -211,3 +211,88 @@ environment_with_multivariate_feature = {
     "project": _project_with_multivariate,
     "id": 3,
 }
+
+
+_experiment = {"id": 1, "name": "checkout_experiment"}
+
+_experiment_feature = {"name": "checkout_cta", "type": "MULTIVARIATE", "id": 5}
+
+_experiment_environment_feature_state = {
+    "multivariate_feature_state_values": [],
+    "feature_state_value": "control_value",
+    "featurestate_uuid": "5b0f8e0e-4c3b-4a52-9a43-2f3c1a6f0d11",
+    "feature": _experiment_feature,
+    "enabled": True,
+    "metadata": {"experiment": {**_experiment, "in_experiment": False}},
+}
+
+_experiment_rollout_feature_state = {
+    "multivariate_feature_state_values": [
+        {
+            "id": 3,
+            "multivariate_feature_option": {
+                "id": 3,
+                "value": "variant_value",
+                "key": "variant-a",
+            },
+            "percentage_allocation": 100,
+        },
+    ],
+    "feature_state_value": "control_value",
+    "featurestate_uuid": "9d6e2a71-1f0b-4a1e-8f4e-6c2b7d9a3e22",
+    "feature": _experiment_feature,
+    "enabled": True,
+    "feature_segment": {"priority": 0},
+    "metadata": {"experiment": {**_experiment, "in_experiment": True}},
+}
+
+_experiment_rollout_segment = {
+    "name": "experiment-1-rollout",
+    "rules": [
+        {
+            "conditions": [],
+            "type": "ALL",
+            "rules": [
+                {
+                    "conditions": [
+                        {
+                            "value": "beta",
+                            "operator": "EQUAL",
+                            "property_": "plan",
+                        }
+                    ],
+                    "type": "ANY",
+                    "rules": [],
+                }
+            ],
+        }
+    ],
+    "id": 2,
+    "feature_states": [_experiment_rollout_feature_state],
+}
+
+_project_with_experiment = {
+    "name": "project-with-experiment",
+    "organisation": {
+        "feature_analytics": False,
+        "name": "org-1",
+        "id": 1,
+        "persist_trait_data": True,
+        "stop_serving_flags": False,
+    },
+    "id": 4,
+    "hide_disabled_flags": False,
+    "segments": [_experiment_rollout_segment],
+    "server_key_only_feature_ids": [],
+}
+
+
+environment_with_experiment = {
+    "updated_at": "1969-07-20T20:17:40Z",
+    "name": "environment_with_experiment",
+    "feature_states": [_experiment_environment_feature_state],
+    "identity_overrides": [],
+    "api_key": "env_with_experiment_key",
+    "project": _project_with_experiment,
+    "id": 4,
+}

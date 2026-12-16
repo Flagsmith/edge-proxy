@@ -500,6 +500,39 @@ def test_post_identity__feature_in_experiment__returns_variant_and_experiment(
     ]
 
 
+def test_get_identities__feature_in_experiment__returns_variant_and_experiment(
+    mocked_environment_cache: typing.Any,
+    client: TestClient,
+) -> None:
+    # Given
+    mocked_environment_cache.get_environment.return_value = environment_with_experiment
+
+    # When
+    response = client.get(
+        "/api/v1/identities/",
+        headers={"X-Environment-Key": "test_environment_key"},
+        params={"identifier": "user-1"},
+    )
+
+    # Then
+    assert response.json()["flags"] == [
+        {
+            "feature": {"id": 5, "name": "checkout_cta", "type": "MULTIVARIATE"},
+            "enabled": True,
+            "feature_state_value": "control_value",
+            "reason": "DEFAULT",
+            "variant": "control",
+            "metadata": {
+                "experiment": {
+                    "id": 1,
+                    "name": "checkout_experiment",
+                    "in_experiment": False,
+                }
+            },
+        }
+    ]
+
+
 def test_get_flags__feature_in_experiment__returns_no_variant_or_experiment(
     mocked_environment_cache: typing.Any,
     client: TestClient,
